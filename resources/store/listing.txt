@@ -1,13 +1,13 @@
-Chrome Web Store — VietLunar 1.1.0
+Chrome Web Store — VietLunar 1.1.1
 Item: https://chromewebstore.google.com/detail/vietlunar-lunar-calendar/blklnljefnfkonpnmknbbglbbhbhjieg
 Dashboard: https://chrome.google.com/webstore/devconsole/
-Package: dist/vietlunar-1.1.0.zip — from `yarn build`, or the GitHub release asset
+Package: dist/vietlunar-1.1.1.zip — from `yarn build`, or the GitHub release asset
 
 ================================================================================
 PACKAGE
 ================================================================================
 Upload dist/vietlunar-<version>.zip as a new package for the existing item
-(ID: blklnljefnfkonpnmknbbglbbhbhjieg). Version 1.1.0, Manifest V3.
+(ID: blklnljefnfkonpnmknbbglbbhbhjieg). Version 1.1.1, Manifest V3.
 
 If the old listing is unpublished or you lost access, create a new item
 and upload the same zip.
@@ -106,4 +106,4 @@ CHECKLIST
 [ ] Update listing text (EN + VI) and both screenshots
 [ ] Privacy practices: no user data collected by the developer
 [ ] Submit for review
-[ ] After publish, existing users should auto-update to 1.1.0
+[ ] After publish, existing users should auto-update to 1.1.1

@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.1] - 2026-11-30
+
+### Fixed
+
+- Ngày cần nhớ hiện mọi ngày đã lưu, xếp theo lần tới gần nhất. Ngày vừa qua trong năm (ví dụ 14/10 khi hôm nay đã là 22/10) không còn bị khuất.
+
+### Changed
+
+- Xóa một ngày cần nhớ phải xác nhận trước.
+- Form «Thêm ngày» mặc định theo ngày âm đang chọn trên lịch.
+- Nhấn Enter trong ô tên thì lưu form.
+
 ## [1.1.0] - 2026-09-30
 
 ### Added

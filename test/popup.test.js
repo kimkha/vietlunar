@@ -946,6 +946,25 @@ test("Ngày cần nhớ", async (t) => {
 		);
 	});
 
+	await t.test("mọi ngày đã lưu đều hiện, xếp theo lần tới — kể cả mốc vừa qua", () => {
+		const env = createPopupEnv({
+			today: [2026, 10, 30],
+			personalDays: [
+				{ id: "n14", name: "Giỗ", lunarDay: 14, lunarMonth: 10 },
+				{ id: "n1", name: "Tết nhà", lunarDay: 1, lunarMonth: 1 },
+				{ id: "n8", name: "Trung thu", lunarDay: 15, lunarMonth: 8 },
+			],
+		});
+		assert.deepEqual(
+			env.getPersonalDays().map((row) => [row.name, row.solar, row.lunar, row.countdown]),
+			[
+				["Tết nhà", "6/2/2027", "1/1 ÂL", "còn 68 ngày"],
+				["Trung thu", "15/9/2027", "15/8 ÂL", null],
+				["Giỗ", "11/11/2027", "14/10 ÂL", null],
+			]
+		);
+	});
+
 	await t.test("không đếm ngược nếu mốc gần nhất còn hơn 99 ngày", () => {
 		const env = createPopupEnv({
 			personalDays: [{ id: "n2", name: "Sinh nhật", lunarDay: 1, lunarMonth: 1 }],
@@ -976,6 +995,33 @@ test("Ngày cần nhớ", async (t) => {
 		assert.ok(stored[0].id);
 	});
 
+	await t.test("Enter trong ô tên thì lưu form", () => {
+		const env = createPopupEnv();
+		env.openPersonalForm();
+		env.fillPersonalForm({ name: "  Giỗ bà  ", day: 20, month: 7 });
+		env.pressKey("Enter", env.picker.querySelector('[data-field="name"]'));
+		assert.equal(env.isPickerOpen(), false);
+		assert.deepEqual(
+			env.getPersonalDays().map((row) => [row.name, row.solar, row.lunar]),
+			[["Giỗ bà", "1/9/2026", "20/7 ÂL"]]
+		);
+		assert.equal(env.getStoredPersonalDays()[0].name, "Giỗ bà");
+	});
+
+	await t.test("Enter khi tên trống thì không lưu, Enter ngoài ô tên cũng không lưu", () => {
+		const env = createPopupEnv();
+		env.openPersonalForm();
+		env.fillPersonalForm({ name: "   ", day: 1, month: 1 });
+		env.pressKey("Enter", env.picker.querySelector('[data-field="name"]'));
+		assert.equal(env.isPickerOpen(), true);
+		assert.deepEqual(env.getStoredPersonalDays(), []);
+
+		env.fillPersonalForm({ name: "Giỗ bà", day: 20, month: 7 });
+		env.pressKey("Enter", env.picker.querySelector('[data-field="day"]'));
+		assert.equal(env.isPickerOpen(), true);
+		assert.deepEqual(env.getPersonalDays(), []);
+	});
+
 	await t.test("tên trống thì không lưu và form vẫn mở", () => {
 		const env = createPopupEnv();
 		env.openPersonalForm();
@@ -1000,7 +1046,7 @@ test("Ngày cần nhớ", async (t) => {
 		assert.deepEqual(env.getStoredPersonalDays(), []);
 	});
 
-	await t.test("xoá một hàng thì hàng biến mất và storage cập nhật", () => {
+	await t.test("xoá một hàng thì hỏi trước, đồng ý thì hàng biến mất và storage cập nhật", () => {
 		const env = createPopupEnv({
 			personalDays: [
 				GIỖ,
@@ -1008,8 +1054,35 @@ test("Ngày cần nhớ", async (t) => {
 			],
 		});
 		assert.equal(env.clickPersonalDelete("Giỗ ông"), true);
+		assert.deepEqual(env.confirms, ["Xóa «Giỗ ông»?"]);
 		assert.deepEqual(env.getPersonalDays().map((row) => row.name), ["Sinh nhật"]);
 		assert.deepEqual(env.getStoredPersonalDays().map((item) => item.id), ["n2"]);
+	});
+
+	await t.test("từ chối xác nhận thì không xoá", () => {
+		const env = createPopupEnv({ personalDays: [GIỖ] });
+		env.setConfirm(false);
+		assert.equal(env.clickPersonalDelete("Giỗ ông"), true);
+		assert.deepEqual(env.confirms, ["Xóa «Giỗ ông»?"]);
+		assert.deepEqual(env.getPersonalDays().map((row) => row.name), ["Giỗ ông"]);
+		assert.deepEqual(env.getStoredPersonalDays().map((item) => item.id), ["n1"]);
+	});
+
+	await t.test("form lấy ngày âm đang chọn, chưa chọn thì lấy hôm nay", () => {
+		const today = createPopupEnv();
+		today.openPersonalForm();
+		assert.deepEqual(today.getPersonalForm(), { day: "20", month: "7" });
+
+		const picked = createPopupEnv();
+		picked.clickDay(12);
+		picked.openPersonalForm();
+		assert.deepEqual(picked.getPersonalForm(), { day: "2", month: "8" });
+
+		const away = createPopupEnv();
+		away.clickDay(12);
+		assert.equal(away.clickAction("next-month"), true);
+		away.openPersonalForm();
+		assert.deepEqual(away.getPersonalForm(), { day: "2", month: "8" });
 	});
 
 	await t.test("click hàng thì lịch nhảy tới ngày dương kế tiếp", () => {

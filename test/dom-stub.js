@@ -211,6 +211,8 @@ function createPopupEnv(options) {
 	const holidays = new StubNode("div");
 	const picker = new StubNode("div");
 	const alerts = [];
+	const confirms = [];
+	let confirmAnswer = true;
 	const openedWindows = [];
 	const documentListeners = {};
 	let printCalls = 0;
@@ -239,6 +241,10 @@ function createPopupEnv(options) {
 	context.window = {
 		document: context.document,
 		alert: (message) => alerts.push(message),
+		confirm: (message) => {
+			confirms.push(message);
+			return confirmAnswer;
+		},
 		open: (url) => openedWindows.push(url),
 		print: () => { printCalls += 1; },
 	};
@@ -260,6 +266,7 @@ function createPopupEnv(options) {
 		}
 	};
 	context.alert = context.window.alert;
+	context.confirm = context.window.confirm;
 
 	run(scripts.popup);
 	context.window.onload();
@@ -279,6 +286,8 @@ function createPopupEnv(options) {
 		holidays,
 		picker,
 		alerts,
+		confirms,
+		setConfirm: (answer) => { confirmAnswer = answer; },
 		openedWindows,
 		getPrintCalls: () => printCalls,
 
@@ -390,6 +399,14 @@ function createPopupEnv(options) {
 			personal.dispatch("click", button);
 			return true;
 		},
+		getPersonalForm: () => {
+			const dayNode = picker.querySelector('[data-field="day"]');
+			const monthNode = picker.querySelector('[data-field="month"]');
+			if (!dayNode || !monthNode) {
+				throw new Error("personal form is not open");
+			}
+			return { day: dayNode.value, month: monthNode.value };
+		},
 		fillPersonalForm: (fields) => {
 			const nameNode = picker.querySelector('[data-field="name"]');
 			const dayNode = picker.querySelector('[data-field="day"]');
@@ -464,12 +481,17 @@ function createPopupEnv(options) {
 		},
 		clickPickerNode: (node) => picker.dispatch("click", node),
 		clickPickerBackdrop: () => picker.dispatch("click", picker),
-		pressKey: (key) => {
+		pressKey: (key, target) => {
 			const handler = documentListeners.keydown;
 			if (!handler) {
 				throw new Error("stub: no document keydown listener");
 			}
-			handler({ key: key });
+			handler({
+				key: key,
+				target: target || null,
+				isComposing: false,
+				preventDefault() {}
+			});
 		},
 		clickDay: (solarDay) => {
 			const cell = getDayCells().find((c) => c.children[0].textContent === String(solarDay));

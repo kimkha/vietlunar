@@ -62,6 +62,7 @@
 	const holidayByRow = new WeakMap();
 	let selectedCell = null;
 	let selectedJd = null;
+	let selectedLunar = null;
 	let viewMonth = 0;
 	let viewYear = 0;
 	let pickerKind = null;
@@ -292,6 +293,7 @@
 	function showDayInfo(lunar, sday, smonth, syear) {
 		document.getElementById("dayinfo").replaceChildren(createDayInfo(lunar, sday, smonth, syear));
 		selectedJd = lunar.jd;
+		selectedLunar = lunar;
 	}
 
 	function selectCell(cell) {
@@ -545,7 +547,7 @@
 		api.set({ personalDays: entries }, done);
 	}
 
-	function collectUpcomingPersonalDays(entries, monthCount) {
+	function collectUpcomingPersonalDays(entries) {
 		if (entries.length === 0) {
 			return [];
 		}
@@ -563,13 +565,9 @@
 		const today = getToday();
 		const todayJd = getCurrentLunarToday().jd;
 		const items = [];
-		for (let k = 0; k < monthCount; k++) {
-			const offset = today.getMonth() + k;
-			const mm = (offset % 12) + 1;
-			const yy = today.getFullYear() + Math.floor(offset / 12);
-			if (yy > MAX_YEAR) {
-				break;
-			}
+		let mm = today.getMonth() + 1;
+		let yy = today.getFullYear();
+		while (byDate.size > 0 && yy <= MAX_YEAR) {
 			const days = getMonth(mm, yy);
 			for (const [i, lunar] of days.entries()) {
 				if (lunar.jd < todayJd || lunar.leap === 1) {
@@ -600,7 +598,13 @@
 				}
 				byDate.delete(key);
 			}
+			mm += 1;
+			if (mm > 12) {
+				mm = 1;
+				yy += 1;
+			}
 		}
+		items.sort((a, b) => a.jd - b.jd);
 		return items;
 	}
 
@@ -636,7 +640,7 @@
 	}
 
 	function showPersonalDays() {
-		const items = collectUpcomingPersonalDays(personalDays, UPCOMING_MONTHS);
+		const items = collectUpcomingPersonalDays(personalDays);
 		const list = createEl("ul", "le-ds nho-ds");
 		for (const [i, item] of items.entries()) {
 			list.append(createPersonalRow(item, i === 0));
@@ -645,7 +649,11 @@
 	}
 
 	function deletePersonalDay(id) {
-		savePersonalDays(personalDays.filter((entry) => entry.id !== id));
+		const entry = personalDays.find((item) => item.id === id);
+		if (!entry || !confirm(`Xóa «${entry.name}»?`)) {
+			return;
+		}
+		savePersonalDays(personalDays.filter((item) => item.id !== id));
 		showPersonalDays();
 	}
 
@@ -668,15 +676,15 @@
 	}
 
 	function createNhoPanel() {
-		const todayLunar = getCurrentLunarToday();
+		const lunar = selectedLunar || getCurrentLunarToday();
 		const name = createEl("input", "nho-nhap");
 		name.type = "text";
 		name.dataset.field = "name";
 		name.maxLength = PERSONAL_NAME_MAX;
 		name.placeholder = "Giỗ ông, sinh nhật…";
 
-		const day = createNhoSelect("day", 1, 30, todayLunar.day);
-		const month = createNhoSelect("month", 1, 12, todayLunar.month, "Tháng");
+		const day = createNhoSelect("day", 1, 30, lunar.day);
+		const month = createNhoSelect("month", 1, 12, lunar.month, "Tháng");
 		const row = createEl("div", "nho-hang");
 		row.append(createNhoField("Ngày âm", day), createNhoField("Tháng âm", month));
 
@@ -938,6 +946,11 @@
 		document.addEventListener("keydown", (event) => {
 			if (event.key === "Escape") {
 				closePicker();
+				return;
+			}
+			if (event.key === "Enter" && !event.isComposing && event.target?.dataset?.field === "name") {
+				event.preventDefault();
+				saveNhoForm();
 			}
 		});
 		showTodayInfo();

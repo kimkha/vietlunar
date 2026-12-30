@@ -995,6 +995,30 @@ test("Ngày cần nhớ", async (t) => {
 		assert.ok(stored[0].id);
 	});
 
+	await t.test("lưu lỗi thì giữ nguyên form và danh sách để thử lại", () => {
+		const storage = { personalDays: [GIỖ], failWrite: true };
+		const env = createPopupEnv({ storage });
+		env.openPersonalForm();
+		env.fillPersonalForm({ name: "Giỗ bà", day: 20, month: 7 });
+		env.clickPickerAction("nho-luu");
+		assert.equal(env.alerts.length, 1);
+		assert.equal(env.isPickerOpen(), true);
+		assert.deepEqual(env.getPersonalDays().map((row) => row.name), ["Giỗ ông"]);
+
+		storage.failWrite = false;
+		env.clickPickerAction("nho-luu");
+		assert.equal(env.isPickerOpen(), false);
+		assert.deepEqual(env.getStoredPersonalDays().map((d) => [d.name, d.lunarDay, d.lunarMonth]),
+			[["Giỗ ông", 15, 8], ["Giỗ bà", 20, 7]]);
+	});
+
+	await t.test("xoá lỗi thì ngày đã lưu vẫn hiện", () => {
+		const env = createPopupEnv({ storage: { personalDays: [GIỖ], failWrite: true } });
+		env.clickPersonalDelete("Giỗ ông");
+		assert.equal(env.alerts.length, 1);
+		assert.deepEqual(env.getPersonalDays().map((row) => row.name), ["Giỗ ông"]);
+	});
+
 	await t.test("Enter trong ô tên thì lưu form", () => {
 		const env = createPopupEnv();
 		env.openPersonalForm();

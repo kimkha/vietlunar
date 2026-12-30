@@ -249,12 +249,19 @@ function createPopupEnv(options) {
 		print: () => { printCalls += 1; },
 	};
 	context.chrome = {
+		runtime: {},
 		storage: {
 			sync: {
 				get(_keys, cb) {
 					cb({ personalDays: storage.personalDays.map((item) => Object.assign({}, item)) });
 				},
 				set(items, cb) {
+					if (storage.failWrite) {
+						context.chrome.runtime.lastError = { message: "Quota exceeded" };
+						cb?.();
+						delete context.chrome.runtime.lastError;
+						return;
+					}
 					if (Object.prototype.hasOwnProperty.call(items, "personalDays")) {
 						storage.personalDays = Array.from(items.personalDays, (item) => Object.assign({}, item));
 					}

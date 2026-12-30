@@ -68,6 +68,7 @@
 	let pickerKind = null;
 	let yearPageBase = 0;
 	let personalDays = [];
+	let savingPersonalDays = false;
 
 	function createEl(tag, className, text) {
 		const node = document.createElement(tag);
@@ -514,10 +515,13 @@
 					done({ personalDays: readLocalPersonalDays(defaults.personalDays) });
 				},
 				set(items, done) {
-					localStorage.setItem("vietlunar.personalDays", JSON.stringify(items.personalDays));
-					if (done) {
-						done();
+					try {
+						localStorage.setItem("vietlunar.personalDays", JSON.stringify(items.personalDays));
+					} catch (error) {
+						done(error);
+						return;
 					}
+					done();
 				}
 			};
 		}
@@ -536,15 +540,26 @@
 	}
 
 	function savePersonalDays(entries, done) {
-		personalDays = entries;
-		const api = getSyncStorage();
-		if (!api) {
-			if (done) {
-				done();
-			}
+		if (savingPersonalDays) {
 			return;
 		}
-		api.set({ personalDays: entries }, done);
+		const api = getSyncStorage();
+		const message = "Không thể lưu thay đổi trong mục Ngày cần nhớ.";
+		if (!api) {
+			alert(message);
+			return;
+		}
+		savingPersonalDays = true;
+		api.set({ personalDays: entries }, (error) => {
+			savingPersonalDays = false;
+			if (error || (typeof chrome !== "undefined" && chrome.runtime?.lastError)) {
+				alert(message);
+				return;
+			}
+			personalDays = entries;
+			showPersonalDays();
+			done?.();
+		});
 	}
 
 	function collectUpcomingPersonalDays(entries) {
@@ -654,7 +669,6 @@
 			return;
 		}
 		savePersonalDays(personalDays.filter((item) => item.id !== id));
-		showPersonalDays();
 	}
 
 	function createNhoField(labelText, field) {
@@ -740,9 +754,11 @@
 			name,
 			lunarDay,
 			lunarMonth
-		}]));
-		showPersonalDays();
-		closePicker();
+		}]), () => {
+			if (document.getElementById("picker").querySelector(".nho-hop") === panel) {
+				closePicker();
+			}
+		});
 	}
 
 	function showMonth(mm, yy) {
